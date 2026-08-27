@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Sheet — Reverse Image Lookup</title>
+<style>
+  :root{
+    --bg: #14110d;
+    --panel: #1c1811;
+    --panel-2: #221d15;
+    --border: #38312a;
+    --text: #f2ede2;
+    --text-dim: #ab9f8c;
+    --text-faint: #756b5c;
+    --accent: #e0a63e;
+    --accent-dim: #8a6a2c;
+    --accent-ink: #2a1f0c;
+    --danger: #c1502e;
+    --danger-bg: #2a1710;
+    --success: #8fae7c;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { color-scheme: dark; }
+
+  body{
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(224,166,62,0.08), transparent 60%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); }
+  a:hover { color: #f0bd63; }
+
+  .wrap{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ---------- sprocket strip: the recurring signature motif ---------- */
+  .sprockets{
+    height: 14px;
+    background-color: var(--accent-dim);
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--bg) 0px, var(--bg) 7px,
+      transparent 7px, transparent 18px
+    );
+    background-position: center;
+  }
+  .sprockets.thin{ height: 8px; opacity: 0.55; }
+
+  header{
+    padding: 46px 0 0;
+  }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  h1{
+    font-size: clamp(32px, 6vw, 46px);
+    font-stretch: condensed;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+  .tagline{
+    color: var(--text-dim);
+    font-size: 16px;
+    max-width: 52ch;
+    margin: 0 0 24px;
+  }
+
+  section{ margin-top: 34px; }
+
+  h2{
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-faint);
+    font-weight: 600;
+    margin: 0 0 14px;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* ---------- setup ---------- */
+  details.setup-help{
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+  }
+  details.setup-help > summary{
+    cursor: pointer;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text-dim);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.setup-help > summary::before{
+    content: "▸";
+    color: var(--accent);
+    transition: transform 0.15s ease;
+  }
+  details.setup-help[open] > summary::before{ transform: rotate(90deg); }
+  details.setup-help > summary::-webkit-details-marker{ display: none; }
+  .setup-body{
+    padding: 4px 16px 18px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .setup-body ol{ padding-left: 20px; margin: 10px 0; }
+  .setup-body li{ margin: 6px 0; }
+  .setup-body code{
+    font-family: var(--mono);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 12.5px;
+  }
+
+  .key-row{
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  input[type="password"], input[type="text"]{
+    flex: 1 1 260px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    padding: 11px 12px;
+    border-radius: var(--radius);
+  }
+  input:focus-visible, button:focus-visible, .dropzone:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button{
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled){ border-color: var(--accent-dim); }
+  button:disabled{ opacity: 0.4; cursor: not-allowed; }
+  button.primary{
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  button.primary:hover:not(:disabled){ background: #eeb455; }
+  button.ghost{ background: transparent; }
+
+  .remember-row{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-faint);
+  }
+  .remember-row input{ accent-color: var(--accent); }
+
+  .key-status{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-top: 8px;
+  }
+  .key-status.saved{ color: var(--success); }
+
+  /* ---------- dropzone (film-frame motif) ---------- */
+  .filmframe{
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .dropzone{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    padding: 46px 24px;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .dropzone:hover, .dropzone.drag{
+    background: rgba(224,166,62,0.06);
+  }
+  .dropzone .icon{
+    font-size: 30px;
+    opacity: 0.8;
+  }
+  .dropzone strong{ color: var(--text); font-size: 16px; }
+  .dropzone .hint{ font-size: 12.5px; color: var(--text-faint); font-family: var(--mono); }
+
+  .preview-row{
+    display: none;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .preview-row.show{ display: flex; }
+  .preview-row img{
+    width: 84px; height: 84px;
+    object-fit: cover;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .preview-meta{ flex: 1; min-width: 0; }
+  .preview-meta .fname{
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preview-meta .fdim{
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-faint);
+    margin-top: 3px;
+  }
+
+  .action-row{
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- status / errors ---------- */
+  .status-line{
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 18px;
+  }
+  .status-line.show{ display: flex; }
+  .spinner{
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    animation: spin 0.7s linear infinite;
+    flex: none;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){
+    .spinner{ animation: none; }
+  }
+
+  .error-banner{
+    display: none;
+    margin-top: 18px;
+    border: 1px solid #6b2f1c;
+    background: var(--danger-bg);
+    color: #f0c4b3;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+  .error-banner.show{ display: block; }
+  .error-banner strong{ color: #ff9d78; display: block; margin-bottom: 4px; }
+
+  /* ---------- results ---------- */
+  #results{ display: none; }
+  #results.show{ display: block; }
+
+  .summary-line{
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+  .summary-line strong{ color: var(--text); }
+
+  .chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 22px;
+  }
+  .chip{
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 9px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--text-dim);
+    background: var(--panel-2);
+  }
+
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+
+  .card{
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card.best{ border-color: var(--accent); }
+  .card .ribbon{
+    position: absolute;
+    top: 8px; left: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 3px 7px;
+    border-radius: 2px;
+    z-index: 2;
+  }
+  .thumb{
+    height: 150px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .thumb img{
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+  .thumb .broken{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    text-align: center;
+    padding: 0 12px;
+  }
+  .card-body{
+    padding: 12px 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+  }
+  .res-line{
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .res-line .mp{
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-faint);
+    margin-left: 5px;
+  }
+  .match-badge{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+  }
+  .source-line{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-links{
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+  .card-links a{
+    font-size: 12px;
+    font-family: var(--mono);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    border-radius: 2px;
+    color: var(--text-dim);
+  }
+  .card-links a:hover{ border-color: var(--accent-dim); color: var(--accent); }
+
+  details.similar{
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  details.similar > summary{
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-faint);
+    list-style: none;
+  }
+  details.similar > summary::-webkit-details-marker{ display: none; }
+  details.similar > summary::before{ content: "▸ "; color: var(--accent); }
+  details.similar[open] > summary::before{ content: "▾ "; }
+  .similar-note{
+    font-size: 12.5px;
+    color: var(--text-faint);
+    margin: 10px 0 12px;
+  }
+  .similar-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .similar-grid a{
+    display: block;
+    height: 90px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .similar-grid img{ width: 100%; height: 100%; object-fit: cover; }
+
+  .empty-state{
+    color: var(--text-dim);
+    font-size: 14px;
+    padding: 6px 0 0;
+  }
+
+  footer{
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-faint);
+  }
+  footer p{ margin: 6px 0; }
+
+  @media (max-width: 480px){
+    header{ padding-top: 30px; }
+    .action-row{ flex-direction: column; }
+    .action-row button{ width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sprockets"></div>
+
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Reverse image lookup</p>
+    <h1>Contact Sheet</h1>
+    <p class="tagline">Upload a photo. Find every copy of it on the web, and the highest-resolution original among them.</p>
+  </header>
+
+  <section id="setup-section">
+    <h2>01 — Vision API key</h2>
+    <div class="panel">
+      <p style="margin:0; font-size:14px; color:var(--text-dim);">
+        This page calls Google Cloud's Vision API directly from your browser — there's no server involved,
+        so it needs your own API key to work. It's never sent anywhere except to Google.
+      </p>
+
+      <details class="setup-help">
+        <summary>How do I get a key?</summary>
+        <div class="setup-body">
+          <ol>
+            <li>Open the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create (or pick) a project.</li>
+            <li>Search for and enable the <strong>Cloud Vision API</strong> for that project.</li>
+            <li>Go to <strong>APIs &amp; Services → Credentials → Create Credentials → API key</strong>.</li>
+            <li>Click into the new key and, under <strong>Application restrictions</strong>, choose <strong>Websites</strong> and add the address you'll host this page at (e.g. <code>https://yourname.github.io/*</code>). Under <strong>API restrictions</strong>, limit it to <strong>Cloud Vision API</strong>. This stops anyone else from using a key they find in your page source.</li>
+            <li>Optional but worth doing: set a <a href="https://console.cloud.google.com/billing/budgets" target="_blank" rel="noopener">budget alert</a> so you hear about it before any unexpected charges. The first 1,000 web-detection calls each month are free; after that it's a few dollars per 1,000.</li>
+            <li>Paste the key below.</li>
+          </ol>
+        </div>
+      </details>
+
+      <div class="key-row">
+        <input type="password" id="apiKey" placeholder="Paste your Vision API key" autocomplete="off" spellcheck="false">
+        <button type="button" id="toggleKey" class="ghost">Show</button>
+      </div>
+      <label class="remember-row">
+        <input type="checkbox" id="rememberKey" checked>
+        Remember this key on this device (stored only in this browser)
+      </label>
+      <div class="key-status" id="keyStatus"></div>
+    </div>
+  </section>
+
+  <section id="upload-section">
+    <h2>02 — Image</h2>
+    <div class="filmframe">
+      <div class="sprockets thin"></div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop an image">
+        <div class="icon">🎞</div>
+        <strong>Drop an image, click to browse, or paste it</strong>
+        <span class="hint">JPG · PNG · WEBP · GIF</span>
+      </div>
+      <div class="sprockets thin"></div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none;">
+      <div class="preview-row" id="previewRow">
+        <img id="previewImg" alt="">
+        <div class="preview-meta">
+          <div class="fname" id="previewName"></div>
+          <div class="fdim" id="previewDim"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button type="button" id="searchBtn" class="primary" disabled>Find sources</button>
+      <button type="button" id="clearBtn" class="ghost">Clear</button>
+    </div>
+
+    <div class="status-line" id="statusLine">
+      <span class="spinner"></span>
+      <span id="statusText">Working…</span>
+    </div>
+    <div class="error-banner" id="errorBanner">
+      <strong>Something went wrong</strong>
+      <span id="errorText"></span>
+    </div>
+  </section>
+
+  <section id="results-section">
+    <div id="results">
+      <h2>03 — Results</h2>
+      <div class="summary-line" id="summaryLine"></div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+      <div class="empty-state" id="emptyState" style="display:none;"></div>
+
+      <details class="similar" id="similarSection" style="display:none;">
+        <summary>Visually similar images (not the same photo — shown for reference)</summary>
+        <p class="similar-note">These look alike to Google's model but aren't verified copies of your image, so their resolution isn't compared above.</p>
+        <div class="similar-grid" id="similarGrid"></div>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>How this works:</strong> your image and API key go straight from this page to Google's Vision API over HTTPS — nothing passes through any third-party server. To judge resolution, your browser individually loads each candidate image it finds and reads its real pixel dimensions; results a site blocks from hot-linking show up as "size unknown" but are still listed as a link.</p>
+    <p><strong>Limits worth knowing:</strong> results only cover what Google's index has crawled. For obscure, very new, or region-specific images, also try <a href="https://tineye.com" target="_blank" rel="noopener">TinEye</a> or <a href="https://yandex.com/images/" target="_blank" rel="noopener">Yandex Images</a> directly — their indexes don't fully overlap with Google's.</p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "contactSheet_visionApiKey";
+  const MAX_QUERY_DIM = 1280;      // downscale the uploaded photo before sending it, to keep requests small/fast
+  const MAX_CANDIDATES = 50;       // cap how many candidate images we bother measuring
+  const MEASURE_TIMEOUT_MS = 9000;
+
+  // ---------- small DOM helper ----------
+  function el(tag, attrs, ...children){
+    const node = document.createElement(tag);
+    attrs = attrs || {};
+    for (const key of Object.keys(attrs)){
+      const val = attrs[key];
+      if (val == null) continue;
+      if (key === "class") node.className = val;
+      else if (key === "text") node.textContent = val;
+      else if (key.slice(0,2) === "on" && typeof val === "function") node.addEventListener(key.slice(2), val);
+      else node.setAttribute(key, val);
+    }
+    for (const child of children.flat()){
+      if (child == null) continue;
+      node.append(child.nodeType ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  function hostnameOf(url){
+    try { return new URL(url).hostname.replace(/^www\./, ""); }
+    catch(e){ return url; }
+  }
+
+  function stripTags(str){
+    return String(str || "").replace(/<[^>]*>/g, "");
+  }
+
+  function formatMP(px){
+    return (px / 1e6).toFixed(px >= 1e6 ? 1 : 2) + " MP";
+  }
+
+  // ---------- elements ----------
+  const apiKeyInput   = document.getElementById("apiKey");
+  const toggleKeyBtn  = document.getElementById("toggleKey");
+  const rememberBox   = document.getElementById("rememberKey");
+  const keyStatus     = document.getElementById("keyStatus");
+
+  const dropzone    = document.getElementById("dropzone");
+  const fileInput   = document.getElementById("fileInput");
+  const previewRow  = document.getElementById("previewRow");
+  const previewImg  = document.getElementById("previewImg");
+  const previewName = document.getElementById("previewName");
+  const previewDim  = document.getElementById("previewDim");
+
+  const searchBtn  = document.getElementById("searchBtn");
+  const clearBtn   = document.getElementById("clearBtn");
+  const statusLine = document.getElementById("statusLine");
+  const statusText = document.getElementById("statusText");
+  const errorBanner = document.getElementById("errorBanner");
+  const errorText   = document.getElementById("errorText");
+
+  const resultsWrap  = document.getElementById("results");
+  const summaryLine  = document.getElementById("summaryLine");
+  const chipsEl      = document.getElementById("chips");
+  const gridEl       = document.getElementById("grid");
+  const emptyState   = document.getElementById("emptyState");
+  const similarSection = document.getElementById("similarSection");
+  const similarGrid    = document.getElementById("similarGrid");
+
+  let currentImage = null; // { base64, previewUrl, width, height, name }
+
+  // ---------- API key persistence ----------
+  (function loadKey(){
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved){
+      apiKeyInput.value = saved;
+      keyStatus.textContent = "Using a saved key from this browser.";
+      keyStatus.classList.add("saved");
+    }
+  })();
+
+  toggleKeyBtn.addEventListener("click", () => {
+    const show = apiKeyInput.type === "password";
+    apiKeyInput.type = show ? "text" : "password";
+    toggleKeyBtn.textContent = show ? "Hide" : "Show";
+  });
+
+  function syncKeyStorage(){
+    const val = apiKeyInput.value.trim();
+    if (rememberBox.checked && val){
+      localStorage.setItem(STORAGE_KEY, val);
+      keyStatus.textContent = "Saved in this browser's local storage.";
+      keyStatus.classList.add("saved");
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      keyStatus.textContent = rememberBox.checked ? "" : "Not saved — you'll need to paste it again next visit.";
+      keyStatus.classList.remove("saved");
+    }
+    refreshButtonState();
+  }
+  apiKeyInput.addEventListener("input", syncKeyStorage);
+  rememberBox.addEventListener("change", syncKeyStorage);
+
+  // ---------- image intake ----------
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fileInput.click(); }
+  });
+  ["dragenter","dragover"].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add("drag"); })
+  );
+  ["dragleave","drop"].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove("drag"); })
+  );
+  dropzone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+  window.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items){
+      if (item.type && item.type.startsWith("image/")){
+        const file = item.getAsFile();
+        if (file) handleFile(file);
+        break;
+      }
+    }
+  });
+
+  async function handleFile(file){
+    if (!file.type || !file.type.startsWith("image/")){
+      showError("That file doesn't look like an image. Pick a JPG, PNG, WEBP, or GIF.");
+      return;
+    }
+    hideError();
+    try{
+      const processed = await downscaleForQuery(file, MAX_QUERY_DIM);
+      currentImage = { ...processed, name: file.name };
+      previewImg.src = processed.previewUrl;
+      previewName.textContent = file.name;
+      previewDim.textContent = `${processed.width} × ${processed.height} px  ·  ${formatMP(processed.width*processed.height)}`;
+      previewRow.classList.add("show");
+      refreshButtonState();
+    } catch(err){
+      showError("Couldn't read that image file. Try a different one.");
+    }
+  }
+
+  function downscaleForQuery(file, maxDim){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("decode failed"));
+        img.onload = () => {
+          const fullW = img.naturalWidth, fullH = img.naturalHeight;
+          let w = fullW, h = fullH;
+          if (Math.max(w, h) > maxDim){
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const jpegUrl = canvas.toDataURL("image/jpeg", 0.9);
+          resolve({
+            base64: jpegUrl.split(",")[1],
+            previewUrl: reader.result,
+            width: fullW,
+            height: fullH
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  clearBtn.addEventListener("click", () => {
+    currentImage = null;
+    fileInput.value = "";
+    previewRow.classList.remove("show");
+    hideError();
+    hideStatus();
+    resultsWrap.classList.remove("show");
+    refreshButtonState();
+  });
+
+  function refreshButtonState(){
+    searchBtn.disabled = !(currentImage && apiKeyInput.value.trim());
+  }
+
+  // ---------- status / error helpers ----------
+  function showStatus(msg){
+    statusText.textContent = msg;
+    statusLine.classList.add("show");
+  }
+  function hideStatus(){ statusLine.classList.remove("show"); }
+  function showError(msg){
+    errorText.textContent = msg;
+    errorBanner.classList.add("show");
+    hideStatus();
+  }
+  function hideError(){ errorBanner.classList.remove("show"); }
+
+  // ---------- the search ----------
+  searchBtn.addEventListener("click", runSearch);
+
+  async function runSearch(){
+    if (!currentImage) return;
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) return;
+
+    hideError();
+    resultsWrap.classList.remove("show");
+    searchBtn.disabled = true;
+    showStatus("Asking Google's Vision API about this image…");
+
+    let webDetection;
+    try{
+      webDetection = await callVisionWebDetection(currentImage.base64, apiKey);
+    } catch(err){
+      showError(err.message || "The request to Google failed.");
+      refreshButtonState();
+      return;
+    }
+
+    const candidates = collectCandidates(webDetection).slice(0, MAX_CANDIDATES);
+    const similar = (webDetection.visuallySimilarImages || []).slice(0, 12);
+
+    if (candidates.length === 0){
+      hideStatus();
+      renderEmpty(webDetection, similar);
+      refreshButtonState();
+      return;
+    }
+
+    showStatus(`Checking image sizes… (0/${candidates.length})`);
+    let checked = 0;
+    const measured = await Promise.all(candidates.map(c =>
+      measureImage(c.url).then(dim => {
+        checked++;
+        showStatus(`Checking image sizes… (${checked}/${candidates.length})`);
+        return Object.assign({}, c, dim);
+      })
+    ));
+
+    measured.sort((a, b) => {
+      if (a.ok !== b.ok) return a.ok ? -1 : 1;
+      const areaA = a.width * a.height, areaB = b.width * b.height;
+      if (areaB !== areaA) return areaB - areaA;
+      return (a.matchType === "full" ? 0 : 1) - (b.matchType === "full" ? 0 : 1);
+    });
+
+    hideStatus();
+    renderResults(webDetection, measured, similar);
+    refreshButtonState();
+  }
+
+  async function callVisionWebDetection(base64, apiKey){
+    const endpoint = "https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(apiKey);
+    const payload = {
+      requests: [{
+        image: { content: base64 },
+        features: [{ type: "WEB_DETECTION", maxResults: 50 }]
+      }]
+    };
+
+    let resp, json;
+    try{
+      resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      json = await resp.json();
+    } catch(networkErr){
+      throw new Error("Couldn't reach Google's servers. Check your connection, or that the API key's website restriction includes this page's address.");
+    }
+
+    if (!resp.ok || json.error){
+      const msg = (json.error && json.error.message) || `Request failed with status ${resp.status}.`;
+      throw new Error(msg + " Check that the Vision API is enabled and billing is active for this key's project.");
+    }
+    const result = json.responses && json.responses[0];
+    if (result && result.error){
+      throw new Error(result.error.message || "Vision API couldn't process this image.");
+    }
+    return (result && result.webDetection) || {};
+  }
+
+  function collectCandidates(webDetection){
+    const map = new Map();
+
+    const add = (url, pageUrl, pageTitle, matchType) => {
+      if (!url) return;
+      const existing = map.get(url);
+      if (!existing || (existing.matchType !== "full" && matchType === "full")){
+        map.set(url, { url, pageUrl: pageUrl || null, pageTitle: pageTitle || null, matchType });
+      }
+    };
+
+    (webDetection.pagesWithMatchingImages || []).forEach(page => {
+      const title = stripTags(page.pageTitle) || hostnameOf(page.url);
+      (page.fullMatchingImages || []).forEach(img => add(img.url, page.url, title, "full"));
+      (page.partialMatchingImages || []).forEach(img => add(img.url, page.url, title, "partial"));
+    });
+    (webDetection.fullMatchingImages || []).forEach(img => add(img.url, null, null, "full"));
+    (webDetection.partialMatchingImages || []).forEach(img => add(img.url, null, null, "partial"));
+
+    // Full matches first, then partial — keeps the most trustworthy candidates
+    // inside the MAX_CANDIDATES cap.
+    const all = Array.from(map.values());
+    all.sort((a, b) => (a.matchType === "full" ? 0 : 1) - (b.matchType === "full" ? 0 : 1));
+    return all;
+  }
+
+  function measureImage(url){
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = (ok, w, h) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ ok, width: w || 0, height: h || 0 });
+      };
+      const timer = setTimeout(() => finish(false, 0, 0), MEASURE_TIMEOUT_MS);
+      const img = new Image();
+      img.onload = () => finish(true, img.naturalWidth, img.naturalHeight);
+      img.onerror = () => finish(false, 0, 0);
+      img.src = url;
+    });
+  }
+
+  // ---------- rendering ----------
+  function renderEmpty(webDetection, similar){
+    resultsWrap.classList.add("show");
+    summaryLine.textContent = "";
+    chipsEl.innerHTML = "";
+    gridEl.innerHTML = "";
+    emptyState.style.display = "block";
+    emptyState.textContent = "No matches turned up in Google's index for this image. That can mean it's new, obscure, or simply not indexed — try TinEye or Yandex Images directly, or a wider/uncropped version of the photo.";
+    renderSimilar(similar);
+  }
+
+  function renderResults(webDetection, measured, similar){
+    resultsWrap.classList.add("show");
+    emptyState.style.display = "none";
+
+    const fullCount = measured.filter(m => m.matchType === "full").length;
+    const pageUrls = new Set(measured.filter(m => m.pageUrl).map(m => m.pageUrl));
+    summaryLine.innerHTML = "";
+    summaryLine.append(
+      "Found ",
+      el("strong", { text: String(measured.length) }),
+      ` image cop${measured.length === 1 ? "y" : "ies"} (`,
+      el("strong", { text: String(fullCount) }),
+      ` exact) across `,
+      el("strong", { text: String(pageUrls.size) }),
+      ` site${pageUrls.size === 1 ? "" : "s"}.`
+    );
+
+    // detected-as chips
+    chipsEl.innerHTML = "";
+    const labels = [];
+    (webDetection.bestGuessLabels || []).forEach(l => l.label && labels.push(l.label));
+    (webDetection.webEntities || []).forEach(e => e.description && labels.push(e.description));
+    const seen = new Set();
+    labels.forEach(l => {
+      const key = l.toLowerCase();
+      if (seen.has(key) || seen.size >= 7) return;
+      seen.add(key);
+      chipsEl.append(el("span", { class: "chip", text: l }));
+    });
+
+    // cards
+    gridEl.innerHTML = "";
+    const bestIdx = measured.findIndex(m => m.ok && m.width * m.height > 0);
+    measured.forEach((item, i) => {
+      gridEl.append(buildCard(item, i === bestIdx));
+    });
+
+    renderSimilar(similar);
+  }
+
+  function buildCard(item, isBest){
+    const thumbWrap = el("div", { class: "thumb" });
+    const img = el("img", { src: item.url, alt: "", loading: "lazy" });
+    img.addEventListener("error", () => {
+      thumbWrap.innerHTML = "";
+      thumbWrap.append(el("div", { class: "broken", text: "No preview — the site blocks hot-linking" }));
+    });
+    thumbWrap.append(img);
+
+    const resLine = item.ok && item.width
+      ? el("div", { class: "res-line" }, `${item.width} × ${item.height}`, el("span", { class: "mp", text: formatMP(item.width*item.height) }))
+      : el("div", { class: "res-line", text: "Size unknown" });
+
+    const badge = el("div", {
+      class: "match-badge",
+      text: item.matchType === "full" ? "Exact match" : "Cropped / edited match"
+    });
+
+    const sourceLabel = item.pageTitle || (item.pageUrl ? hostnameOf(item.pageUrl) : hostnameOf(item.url));
+    const sourceLine = el("div", { class: "source-line", title: sourceLabel, text: sourceLabel });
+
+    const links = el("div", { class: "card-links" });
+    if (item.pageUrl){
+      links.append(el("a", { href: item.pageUrl, target: "_blank", rel: "noopener", text: "Open page" }));
+    }
+    links.append(el("a", { href: item.url, target: "_blank", rel: "noopener", text: "Open image" }));
+
+    const body = el("div", { class: "card-body" }, resLine, badge, sourceLine, links);
+    const card = el("div", { class: "card" + (isBest ? " best" : "") }, thumbWrap, body);
+    if (isBest) card.prepend(el("div", { class: "ribbon", text: "★ Highest resolution" }));
+    return card;
+  }
+
+  function renderSimilar(similar){
+    similarGrid.innerHTML = "";
+    if (!similar || similar.length === 0){
+      similarSection.style.display = "none";
+      return;
+    }
+    similarSection.style.display = "block";
+    similar.forEach(s => {
+      const a = el("a", { href: s.url, target: "_blank", rel: "noopener" },
+        el("img", { src: s.url, alt: "", loading: "lazy" })
+      );
+      similarGrid.append(a);
+    });
+  }
+
+})();
+</script>
+
+</body>
+</html>
